@@ -190,6 +190,10 @@
 .team-task.flagged{border-color:color-mix(in srgb,var(--medium) 60%,var(--line))}
 .team-task .flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .team-task .flag{font-size:11px;padding:1px 8px;border-radius:999px;background:var(--medium-bg);color:color-mix(in srgb,var(--medium) 70%,var(--ink))}
+.team-task .flag.late{background:var(--high);color:#fff;font-weight:700}
+.team-task .m .due{color:color-mix(in srgb,var(--high) 70%,var(--ink))}
+.field-label .opt{font-weight:400;font-size:11px;color:var(--mute)}
+#teamDue{width:100%;padding:10px 12px;border-radius:var(--radius-sm);border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;box-sizing:border-box}
 .team-task .flag.open{background:var(--high-bg);color:color-mix(in srgb,var(--high) 75%,var(--ink))}
 .box.flash{animation:boxFlash 1.4s ease}
 @keyframes boxFlash{0%,100%{box-shadow:var(--shadow-sm)}25%{box-shadow:0 0 0 3px var(--accent)}}

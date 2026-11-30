@@ -70,15 +70,28 @@
     const done = list.filter(isDone).length;
     return { list, total: list.length, done, pct: list.length ? Math.round(done / list.length * 100) : 0 };
   }
-  // آخر سجل لكل مهمة عند الشخص: إن لم يكن «تم» وعمره أكثر من 3 أيام فهي مفتوحة
-  function openTasks(p) {
-    const latest = new Map();
+  // آخر سجل لكل مهمة عند الشخص + آخر موعد تسليم مسجّل لهذه المهمة
+  const todayIso = () => new Date().toLocaleDateString('en-CA');
+  function latestByTask(p) {
+    const latest = new Map(), due = new Map();
     rows.filter((r) => belongs(p, r) && !isAbsence(r) && daysAgo(r) <= LOOKBACK_DAYS).forEach((r) => {
       const k = looseKey(r.desc);
       const c = latest.get(k);
       if (!c || String(r.date) > String(c.date) || (r.date === c.date && r._i > c._i)) latest.set(k, r);
+      if (r.due) { const d = due.get(k); if (!d || String(r.date) >= String(d.date)) due.set(k, { date: r.date, due: r.due }); }
     });
-    return [...latest.values()].filter((r) => !isDone(r) && daysAgo(r) > OPEN_DAYS);
+    return [...latest.entries()].map(([k, r]) => ({ r, due: due.has(k) ? due.get(k).due : '' }));
+  }
+  // متأخرة: موعد التسليم مرّ وآخر سجل للمهمة ليس «تم»
+  let lateDue = new Map(); // صف → موعد التسليم الذي مرّ
+  const daysLate = (due) => Math.floor((new Date(todayIso() + 'T00:00:00') - new Date(due + 'T00:00:00')) / DAY);
+  function lateTasks(p) {
+    return latestByTask(p).filter((x) => !isDone(x.r) && x.due && x.due < todayIso())
+      .map((x) => { lateDue.set(x.r, x.due); return x.r; });
+  }
+  // مفتوحة: آخر سجل ليس «تم» وعمره أكثر من 3 أيام (والمتأخرة لها تنبيهها الخاص)
+  function openTasks(p) {
+    return latestByTask(p).filter((x) => !isDone(x.r) && daysAgo(x.r) > OPEN_DAYS && !(x.due && x.due < todayIso())).map((x) => x.r);
   }
 
   let flags = new Map(); // صف → ['time', 'open']
@@ -86,11 +99,11 @@
 
   function taskCard(r) {
     const f = flags.get(r) || [];
-    return `<div class="team-task${f.length ? ' flagged' : ''}">${esc(r.desc)}<div class="m"><span>${esc(r.date)}</span><span class="${isDone(r) ? 'ok' : 'pt'}">${esc(r.status)}</span><span>${esc(r.hours || '—')} س</span>${r.timer ? `<span class="tm" title="المدة الفعلية من المؤقت">⏱ ${esc(r.timer)}</span>` : ''}</div>`
-      + (f.length ? `<div class="flags">${f.includes('time') ? '<span class="flag" title="لا يوجد وقت بداية/نهاية ولا مدة مؤقت لهذه المهمة">⏱ بلا وقت مسجّل</span>' : ''}${f.includes('open') ? `<span class="flag open" title="آخر حالة لهذه المهمة ليست «تم»">⚠️ مفتوحة منذ ${daysAgo(r)} أيام</span>` : ''}</div>` : '')
+    return `<div class="team-task${f.length ? ' flagged' : ''}">${esc(r.desc)}<div class="m"><span>${esc(r.date)}</span><span class="${isDone(r) ? 'ok' : 'pt'}">${esc(r.status)}</span><span>${esc(r.hours || '—')} س</span>${r.timer ? `<span class="tm" title="المدة الفعلية من المؤقت">⏱ ${esc(r.timer)}</span>` : ''}${r.due && !isDone(r) ? `<span class="due" title="موعد التسليم">📅 ${esc(r.due)}</span>` : ''}</div>`
+      + (f.length ? `<div class="flags">${f.includes('late') ? `<span class="flag late" title="موعد التسليم ${esc(lateDue.get(r))} مرّ ولم تُسجَّل المهمة «تم»">⏰ متأخرة ${daysLate(lateDue.get(r))} يوم عن موعدها</span>` : ''}${f.includes('time') ? '<span class="flag" title="لا يوجد وقت بداية/نهاية ولا مدة مؤقت لهذه المهمة">⏱ بلا وقت مسجّل</span>' : ''}${f.includes('open') ? `<span class="flag open" title="آخر حالة لهذه المهمة ليست «تم»">⚠️ مفتوحة منذ ${daysAgo(r)} أيام</span>` : ''}</div>` : '')
       // أزرار الإصلاح السريع — تعدّل نفس الصف في الشيت مباشرة
       + (f.length && r.row ? `<div class="fix" data-row="${r.row}">
-          ${f.includes('open') ? '<button type="button" class="fix-btn done" data-fix="done">✓ تمّت</button>' : ''}
+          ${f.includes('open') || f.includes('late') ? '<button type="button" class="fix-btn done" data-fix="done">✓ تمّت</button>' : ''}
           ${f.includes('time') ? '<button type="button" class="fix-btn" data-fix="time">+ وقت</button>' : ''}
         </div>
         <div class="fix-time" data-row="${r.row}" hidden>
@@ -105,6 +118,7 @@
 
   function render() {
     flags = new Map();
+    lateDue = new Map();
     const alerts = [];
     PEOPLE.forEach((p, i) => {
       const mine = rows
@@ -115,9 +129,11 @@
       const hours = ms.list.reduce((a, r) => a + (parseFloat(r.hours) || 0), 0);
       const missing = ms.list.filter(noTime);
       const open = openTasks(p);
+      const late = lateTasks(p);
+      late.forEach((r) => addFlag(r, 'late'));
       missing.forEach((r) => addFlag(r, 'time'));
       open.forEach((r) => addFlag(r, 'open'));
-      if (missing.length || open.length) alerts.push({ i, missing: missing.length, open: open.length });
+      if (missing.length || open.length || late.length) alerts.push({ i, missing: missing.length, open: open.length, late: late.length });
 
       const statEl = $("team-s-" + i);
       const listEl = $("team-l-" + i);
@@ -143,13 +159,14 @@
     if (!box) return;
     if (!list.length) {
       box.className = 'team-alerts ok';
-      box.innerHTML = '✅ لا تنبيهات — كل مهام الشهر مسجّلة بوقت، ولا مهام مفتوحة أكثر من 3 أيام';
+      box.innerHTML = '✅ لا تنبيهات — كل مهام الشهر مسجّلة بوقت، ولا مهام متأخرة عن موعدها، ولا مهام مفتوحة أكثر من 3 أيام';
       return;
     }
-    const tm = list.reduce((a, x) => a + x.missing, 0), op = list.reduce((a, x) => a + x.open, 0);
+    const sum = (f) => list.reduce((a, x) => a + (x[f] || 0), 0);
+    const lt = sum('late'), tm = sum('missing'), op = sum('open');
     box.className = 'team-alerts';
-    box.innerHTML = `<b>⚠️ تنبيهات:</b> ${tm ? `${tm} مهمة بلا وقت مسجّل` : ''}${tm && op ? ' · ' : ''}${op ? `${op} مهمة مفتوحة منذ أكثر من 3 أيام` : ''}
-      <div class="alert-chips">${list.map((x) => `<button type="button" class="alert-chip" data-jump="${x.i}">${esc(PEOPLE[x.i].n)}: ${[x.missing ? `⏱ ${x.missing}` : '', x.open ? `⚠️ ${x.open}` : ''].filter(Boolean).join(' · ')}</button>`).join('')}</div>`;
+    box.innerHTML = `<b>⚠️ تنبيهات:</b> ${[lt ? `${lt} مهمة متأخرة عن موعد التسليم` : '', tm ? `${tm} مهمة بلا وقت مسجّل` : '', op ? `${op} مهمة مفتوحة منذ أكثر من 3 أيام` : ''].filter(Boolean).join(' · ')}
+      <div class="alert-chips">${list.map((x) => `<button type="button" class="alert-chip" data-jump="${x.i}">${esc(PEOPLE[x.i].n)}: ${[x.late ? `⏰ ${x.late}` : '', x.missing ? `⏱ ${x.missing}` : '', x.open ? `⚠️ ${x.open}` : ''].filter(Boolean).join(' · ')}</button>`).join('')}</div>`;
   }
   // الضغط على اسم: تُفتح قائمة مهامه كاملة ونذهب إليها
   document.addEventListener('click', (e) => {
@@ -361,6 +378,7 @@
     $("teamDesc").value = '';
     hideAc();
     $("teamNt").value = '';
+    $("teamDue").value = '';
     // حركة "نبضة" على زر + ثم تُفتح النافذة بعدها مباشرة
     b.classList.remove('pop');
     void b.offsetWidth;
@@ -459,6 +477,7 @@
       name: PEOPLE[cur].n, desc: $("teamDesc").value.trim(), date: $("teamDate").value,
       start: $("teamT1").value, end: $("teamT2").value,
       status: $("teamSt").value, type: $("teamTy").value, project: $("teamPr").value, notes: $("teamNt").value,
+      due: $("teamDue").value,
     });
     go.classList.remove('is-busy');
     if (err) {
@@ -642,7 +661,7 @@
   $("teamStartTimer").addEventListener('click', async () => {
     const desc = $("teamDesc").value.trim();
     if (!desc) { $("teamErr").textContent = 'اكتب وصف المهمة أولاً'; $("teamDesc").focus(); return; }
-    const payload = { action: 'timer-start', name: PEOPLE[cur].n, desc, type: $("teamTy").value, project: $("teamPr").value, notes: $("teamNt").value };
+    const payload = { action: 'timer-start', name: PEOPLE[cur].n, desc, type: $("teamTy").value, project: $("teamPr").value, notes: $("teamNt").value, due: $("teamDue").value };
     // عرض فوري على هذا الجهاز، ثم تثبيت من الشيت
     const at = now();
     timers.forEach((x) => { if (x.person === cur && x.pausedAt == null) x.pausedAt = at; });
