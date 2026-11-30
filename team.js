@@ -33,7 +33,7 @@
   cols.innerHTML = PEOPLE.slice(1).map((p, i) => {
     const idx = i + 1;
     return `<div class="box team-col">
-      <div class="ch"><strong>${esc(p.n)}</strong><button class="team-plus" type="button" data-i="${idx}" title="إضافة مهمة">+</button></div>
+      <div class="ch"><strong>${esc(p.n)}</strong><span class="ch-btns"><button class="team-abs" type="button" data-abs="${idx}" title="تسجيل غياب اليوم">🏖 غياب</button><button class="team-plus" type="button" data-i="${idx}" title="إضافة مهمة">+</button></span></div>
       <div class="stat" id="team-s-${idx}"></div>
       <div id="team-t-${idx}"></div>
       <div id="team-l-${idx}"></div>
@@ -52,6 +52,10 @@
   const OPEN_DAYS = 3;      // مهمة غير مكتملة أقدم من هذا = تنبيه
   const LOOKBACK_DAYS = 30; // لا ننبّه على مهام أقدم من شهر
   const BEST_MIN = 5;       // أقل عدد مهام بالشهر لدخول مقارنة «الأفضل أداءً»
+  const DAY_HOURS = 7;      // ساعات الدوام اليومية (9:00 – 4:00)
+  const SHIFT_END = 16;     // اليوم الحالي يُحسب ضمن المطلوب بعد هذه الساعة فقط
+  const WORK_DAYS = [0, 1, 2, 3, 4]; // الأحد → الخميس
+  let holidays = [];        // من ورقة «العطل»
 
   const belongs = (p, r) => String(r.name || '').toLowerCase().includes(p.k);
   const stOf = (r) => String(r.status || '').trim();
@@ -151,7 +155,36 @@
     });
     renderAlerts(alerts);
     renderStats();
+    renderAbsence();
   }
+
+  /* ----- 🏖 زر غياب اليوم ----- */
+  const absentToday = (i) => rows.some((r) => belongs(PEOPLE[i], r) && isAbsence(r) && r.date === isoOf(new Date()));
+  function renderAbsence() {
+    document.querySelectorAll('.team-abs').forEach((b) => {
+      if (b.disabled) return;
+      const on = absentToday(+b.dataset.abs);
+      b.classList.toggle('on', on);
+      b.textContent = on ? '✓ غائب اليوم' : '🏖 غياب';
+      b.title = on ? 'مسجّل غياب اليوم — اضغط للإلغاء' : 'تسجيل غياب اليوم';
+    });
+  }
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('.team-abs');
+    if (!b || b.disabled) return;
+    const i = +b.dataset.abs, p = PEOPLE[i], today = isoOf(new Date()), on = absentToday(i);
+    const hasTasks = rows.some((r) => belongs(p, r) && !isAbsence(r) && r.date === today);
+    const q = on ? `إلغاء غياب اليوم (${today}) لـ ${p.n}؟`
+      : `تسجيل «غياب» لـ ${p.n} بتاريخ اليوم ${today}؟` + (hasTasks ? '\n\nتنبيه: عنده مهام مسجّلة اليوم.' : '');
+    if (!confirm(q)) return;
+    b.disabled = true; b.textContent = '…';
+    const err = await postTask({ action: on ? 'absence-undo' : 'absence', name: p.n, date: today });
+    b.disabled = false;
+    if (err) { status.textContent = 'تعذّر تسجيل الغياب: ' + err; renderAbsence(); return; }
+    if (on) rows = rows.filter((r) => !(belongs(p, r) && isAbsence(r) && r.date === today));
+    else rows.push({ name: p.n, desc: 'غياب', date: today, status: 'غياب', hours: '', _i: rows.length });
+    render(); load();
+  });
 
   /* ----- شريط التنبيهات أعلى تبويب الفريق ----- */
   function renderAlerts(list) {
@@ -225,6 +258,7 @@
               <div class="sc-name">${name}</div>
               <div class="sc-line"><span class="sc-num">0</span> مهمة خلال هذا الشهر</div>
               <div class="sc-rate" title="المهام المكتملة (تم) من مهام هذا الشهر"><span class="sc-bar"><i></i></span><span class="sc-pct">0%</span> إنجاز</div>
+              <div class="sc-week" title="ساعات المهام المسجّلة هذا الأسبوع (من الأحد) مقابل ساعات الدوام المطلوبة حتى الآن — بدون أيام العطل والغياب"><span class="sc-wbar"><i></i></span><span class="sc-wtxt">هالأسبوع: <b>0</b> من 0 س</span></div>
             </div>
           </div>
         </div>`;
@@ -239,6 +273,28 @@
     return personMonth(PEOPLE[+key]);
   }
 
+  /* ----- ساعات الأسبوع: المسجّل مقابل المطلوب حتى الآن ----- */
+  const isoOf = (d) => d.toLocaleDateString('en-CA');
+  function weekStats(p) {
+    const now = new Date(), today = isoOf(now);
+    const start = new Date(now); start.setDate(now.getDate() - now.getDay()); // الأحد
+    const mine = rows.filter((r) => belongs(p, r) && r.date >= isoOf(start) && r.date <= today);
+    const absent = new Set(mine.filter(isAbsence).map((r) => r.date));
+    const off = (iso) => holidays.some((h) => iso >= h.from && iso <= h.to && (!h.name || p.n.toLowerCase().includes(h.name.toLowerCase()) || h.name.toLowerCase().includes(p.k)));
+    let days = 0;
+    for (const d = new Date(start); isoOf(d) <= today; d.setDate(d.getDate() + 1)) {
+      const iso = isoOf(d);
+      if (!WORK_DAYS.includes(d.getDay()) || absent.has(iso) || off(iso)) continue;
+      if (iso === today && now.getHours() < SHIFT_END) continue;
+      days++;
+    }
+    const logged = mine.filter((r) => !isAbsence(r)).reduce((a, r) => a + (parseFloat(r.hours) || 0), 0);
+    return { logged: Math.round(logged * 10) / 10, expected: days * DAY_HOURS };
+  }
+  function weekText(w) {
+    return w.expected ? `هالأسبوع: <b>${w.logged}</b> من ${w.expected} س` : `هالأسبوع: <b>${w.logged}</b> س`;
+  }
+
   function renderStats() {
     if (!statsBox) return;
     if (!statsBox.children.length) {
@@ -246,8 +302,16 @@
         + statCard(PEOPLE.length, '∑', 'مجموع مهام الفريق', ' total');
     }
     const best = bestIndex();
+    const weeks = PEOPLE.map(weekStats);
     statsBox.querySelectorAll('.stat-wrap').forEach((w) => {
       const d = cardData(w.dataset.card);
+      const wk = w.dataset.card === 'total'
+        ? weeks.reduce((a, x) => ({ logged: Math.round((a.logged + x.logged) * 10) / 10, expected: a.expected + x.expected }), { logged: 0, expected: 0 })
+        : weeks[+w.dataset.card];
+      const wl = w.querySelector('.sc-week');
+      wl.querySelector('.sc-wtxt').innerHTML = weekText(wk);
+      wl.querySelector('.sc-wbar i').style.width = (wk.expected ? Math.min(100, wk.logged / wk.expected * 100) : 0) + '%';
+      wl.classList.toggle('low', wk.expected > 0 && wk.logged < wk.expected * 0.8);
       w.classList.toggle('best', String(best) === w.dataset.card);
       const num = w.querySelector('.sc-num'), pct = w.querySelector('.sc-pct'), bar = w.querySelector('.sc-bar i');
       const oldN = num.dataset.target, oldP = pct.dataset.target;
@@ -350,6 +414,7 @@
       if (j.error) throw new Error('الشيت ردّ بخطأ: ' + j.error);
       hideAuth();
       rows = (j.rows || []).map((r, idx) => ({ ...r, _i: idx }));
+      holidays = j.holidays || [];
       applyTimers(j);
       // لا نعيد الرسم أثناء إدخال وقت لمهمة حتى لا يضيع ما يُكتب
       if (document.querySelector('.fix-time:not([hidden])')) { pendingRender = true; loading = false; return; }
