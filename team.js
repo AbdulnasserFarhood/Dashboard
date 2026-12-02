@@ -41,7 +41,8 @@
   cols.innerHTML = PEOPLE.slice(1).map((p, i) => {
     const idx = i + 1;
     return `<div class="box team-col">
-      <div class="ch"><strong>${esc(p.n)}</strong><span class="ch-btns">${p.link ? `<a class="team-ext" href="${esc(p.link)}" target="_blank" rel="noopener" title="فتح الموقع الرسمي لتسجيل مهام ${esc(p.n)}">↗ التسجيل الرسمي</a>` : ''}<button class="team-abs" type="button" data-abs="${idx}" title="تسجيل غياب اليوم">${ABS_ICON}<span>غياب</span></button><button class="team-plus" type="button" data-i="${idx}" title="إضافة مهمة">+</button></span></div>
+      <div class="ch"><strong>${esc(p.n)}</strong><span class="ch-btns">${p.link ? `<a class="team-ext" href="${esc(p.link)}" target="_blank" rel="noopener" title="فتح الموقع الرسمي لتسجيل مهام ${esc(p.n)}">↗ التسجيل الرسمي</a>` : ''}<button class="team-brk" type="button" data-brk="${idx}" disabled>☕ استراحة</button><button class="team-abs" type="button" data-abs="${idx}" title="تسجيل غياب اليوم">${ABS_ICON}<span>غياب</span></button><button class="team-plus" type="button" data-i="${idx}" title="إضافة مهمة">+</button></span></div>
+      <div class="brk-warn" id="team-bw-${idx}" hidden></div>
       <div class="stat" id="team-s-${idx}"></div>
       <div id="team-t-${idx}"></div>
       <div id="team-l-${idx}"></div>
@@ -167,6 +168,77 @@
     renderStats();
     renderAbsence();
   }
+
+  /* =========================================================
+     ☕ الاستراحة: 12:15 → 1:00. بعد 1:05 إذا لم تُنهَ يظهر تحذير أحمر في عمود الشخص
+     ========================================================= */
+  const BREAK_FROM = [12, 15], BREAK_TO = [13, 0], BREAK_GRACE = 5; // دقائق سماح بعد نهاية الاستراحة
+  let breaks = [], breakSkew = 0;
+  const p2 = (x) => String(x).padStart(2, '0');
+  const brkHm = (ms) => { const d = new Date(ms); return p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+  const nowMs = () => Date.now() + breakSkew;
+  const atToday = (hm, plusMin) => { const d = new Date(nowMs()); d.setHours(hm[0], hm[1] + (plusMin || 0), 0, 0); return d.getTime(); };
+  function setBreaks(list, serverNow) {
+    if (Array.isArray(list)) breaks = list;
+    if (serverNow) breakSkew = serverNow - Date.now();
+    renderBreaks();
+  }
+  function breakOf(i) {
+    const k = String(PEOPLE[i].k).toLowerCase();
+    const mine = breaks.filter((b) => String(b.name).toLowerCase().includes(k) && b.start);
+    return mine.find((b) => !b.end) || mine.sort((a, b) => b.start - a.start)[0] || null;
+  }
+  function renderBreaks() {
+    const t = nowMs(), from = atToday(BREAK_FROM), to = atToday(BREAK_TO), grace = atToday(BREAK_TO, BREAK_GRACE);
+    const inWindow = t >= from && t < to;
+    document.querySelectorAll('.team-brk').forEach((btn) => {
+      if (btn.dataset.busy) return;
+      const i = +btn.dataset.brk, b = breakOf(i);
+      const active = b && !b.end, late = active && t > grace;
+      const col = btn.closest('.team-col, .team-sup');
+      const warn = $("team-bw-" + i);
+      btn.className = 'team-brk' + (active ? ' on' : '') + (late ? ' late' : '');
+      if (active) {
+        btn.disabled = false;
+        btn.textContent = late ? `⚠️ إنهاء الاستراحة` : `☕ إنهاء · باقي ${Math.max(0, Math.ceil((to - t) / 60000))} د`;
+        btn.title = 'بدأت الاستراحة ' + brkHm(b.start) + ' — اضغط عند الرجوع';
+      } else {
+        btn.disabled = !inWindow;
+        if (b) btn.innerHTML = `☕ <span dir="ltr">${brkHm(b.start)}–${brkHm(b.end)}</span>`; else btn.textContent = '☕ استراحة';
+        btn.title = inWindow ? 'بدء الاستراحة (حتى 1:00)' : 'الاستراحة من 12:15 حتى 1:00';
+      }
+      col && col.classList.toggle('brk-late', !!late);
+      if (!warn) return;
+      if (late) {
+        warn.hidden = false; warn.className = 'brk-warn';
+        warn.textContent = `⚠️ لم يُنهِ الاستراحة — متأخر ${Math.round((t - to) / 60000)} دقيقة (بدأت ${brkHm(b.start)})`;
+      } else if (b && b.end && b.end > grace) {
+        warn.hidden = false; warn.className = 'brk-warn soft';
+        warn.textContent = `⚠️ رجع من الاستراحة متأخراً ${Math.round((b.end - to) / 60000)} دقيقة (الساعة ${brkHm(b.end)})`;
+      } else {
+        warn.hidden = true;
+      }
+    });
+  }
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.team-brk');
+    if (!btn || btn.disabled || btn.dataset.busy) return;
+    const i = +btn.dataset.brk, b = breakOf(i);
+    const action = b && !b.end ? 'break-end' : 'break-start';
+    btn.dataset.busy = '1'; btn.disabled = true; btn.textContent = '…';
+    try {
+      const j = await (await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action, name: PEOPLE[i].n, key: teamKey }) })).json();
+      if (j.auth === false) { showAuth(j.error); return; }
+      if (!j.ok) status.textContent = j.error || 'تعذّر تسجيل الاستراحة';
+      delete btn.dataset.busy;
+      setBreaks(j.breaks, j.now);
+    } catch (x) {
+      status.textContent = 'تعذّر الاتصال بالشيت — حاول مجدداً';
+    } finally {
+      delete btn.dataset.busy; renderBreaks();
+    }
+  });
+  setInterval(() => { if (!document.hidden) renderBreaks(); }, 15 * 1000);
 
   /* ----- زر غياب اليوم (أيقونة الغياب: برتقالي عادةً، أصفر عند تسجيل الغياب) ----- */
   const absentToday = (i) => rows.some((r) => belongs(PEOPLE[i], r) && isAbsence(r) && r.date === isoOf(new Date()));
@@ -444,6 +516,7 @@
       hideAuth();
       rows = (j.rows || []).map((r, idx) => ({ ...r, _i: idx }));
       holidays = j.holidays || [];
+      setBreaks(j.breaks, j.now);
       applyTimers(j);
       // لا نعيد الرسم أثناء إدخال وقت لمهمة حتى لا يضيع ما يُكتب
       if (document.querySelector('.fix-time:not([hidden])')) { pendingRender = true; loading = false; return; }
@@ -841,6 +914,7 @@
     try {
       const j = await (await fetch(SCRIPT_URL + '?only=timers&key=' + encodeURIComponent(teamKey) + '&t=' + Date.now(), { cache: 'no-store' })).json();
       if (j.timers && !timerBusy) setTimers(j.timers, j.now);
+      if (j.breaks) setBreaks(j.breaks, j.now);
     } catch (e) {}
   }, 20 * 1000);
 

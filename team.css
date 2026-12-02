@@ -390,3 +390,16 @@ html[data-theme="dark"] .team-abs.on{background:#4fa8cf;border-color:#4fa8cf;col
 .stat-wrap.total.has-photo .sc-avatar{width:82px}
 .stat-wrap.total.has-photo .sc-avatar img{width:82px;height:42px;object-position:center 35%}
 .stat-wrap.total.has-photo .sc-avatar::after{background:rgba(255,255,255,.9)}
+
+/* ===== ☕ الاستراحة ===== */
+.team-brk{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 10px;
+  font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .2s,border-color .2s,color .2s}
+.team-brk:hover:not(:disabled){border-color:#E97132}
+.team-brk:disabled{opacity:.5;cursor:default}
+.team-brk.on{background:#FFF4D6;border-color:#FBC132;color:#7a5600}
+.team-brk.late{background:#C00000;border-color:#C00000;color:#fff;animation:brkPulse 1.2s ease-in-out infinite}
+@keyframes brkPulse{50%{box-shadow:0 0 0 6px rgba(192,0,0,.18)}}
+.brk-warn{margin:8px 0 2px;padding:7px 10px;border-radius:10px;background:#C00000;color:#fff;font-size:12.5px;font-weight:700}
+.brk-warn.soft{background:#FFE5E5;color:#9C0006;font-weight:600}
+.team-col.brk-late,.team-sup.brk-late{box-shadow:0 0 0 2px #C00000}
+@media (prefers-reduced-motion:reduce){.team-brk.late{animation:none}}
