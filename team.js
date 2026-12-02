@@ -13,7 +13,7 @@
   const PEOPLE = [
       { n: 'Abdulnasser', k: 'Abdulnasser'},
     // link: زر يفتح الموقع الرسمي لتسجيل المهام (اختياري)
-    { n: 'Abdulnasser', k: 'Abdulnasser', link: 'https://www.robogeex.com/odoo/action-469' },
+   
      { n: 'Khaled Moussa', k: 'khaled', link: 'https://www.robogeex.com/odoo/action-469' },
    { n: 'Osama Ammar', k: 'osama', link: 'https://attendance.35-252-108-239.sslip.io/en/dashboard' },
     { n: 'Ali Khalaf', k: 'ali', link: 'https://attendance.35-252-108-239.sslip.io/en/tasks/1684' },
