@@ -402,8 +402,8 @@ html[data-theme="dark"] .team-abs.on{background:#4fa8cf;border-color:#4fa8cf;col
 .stat-wrap.has-photo:hover .sc-avatar img{transform:scale(1.05)}
 .stat-wrap.has-photo:hover .sc-avatar::after{transform:scaleX(.7)}
 /* كرت المجموع: صورة الفريق عريضة، والخط أبيض */
-.stat-wrap.total.has-photo .sc-avatar{width:82px}
-.stat-wrap.total.has-photo .sc-avatar img{width:82px;height:42px;object-position:center 35%}
+.stat-wrap.total.has-photo .sc-avatar{width:118px}
+.stat-wrap.total.has-photo .sc-avatar img{width:118px;height:63px;object-position:center 30%}
 .stat-wrap.total.has-photo .sc-avatar::after{background:rgba(255,255,255,.9)}
 
 /* ===== ☕ الاستراحة ===== */
