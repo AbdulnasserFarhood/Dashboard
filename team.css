@@ -45,7 +45,7 @@ html[data-theme="dark"] .team-box .refs a:nth-of-type(3){--c:#4fa8cf;--c-ink:#06
 .team-sup strong{display:block;font-size:18px;margin-top:1px}
 .team-sup .stat{font-size:12px;color:var(--mute);text-align:center;margin-bottom:8px}
 
-.team-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.team-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 @media(max-width:760px){.team-cols{grid-template-columns:1fr}}
 .team-col{padding:12px;min-height:160px}
 .team-col .ch{display:flex;align-items:center;justify-content:space-between;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:8px}
@@ -182,13 +182,15 @@ html[data-theme="dark"] .team-abs.on{background:#4fa8cf;border-color:#4fa8cf;col
 @media (max-width:900px){.team-stats{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:460px){.team-stats{grid-template-columns:1fr}}
 
-/* الشاشات العريضة: المحتوى ينزاح يميناً والبطاقات عمود على اليسار */
+/* المحتوى الرئيسي لتبويب الفريق */
+.team-main{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);min-width:0}
+
+/* الشاشات العريضة: البطاقات عمود على اليسار والمحتوى يمين — والكل في الوسط */
 @media (min-width:1240px){
-  body.team-view .app{margin-left:auto;margin-right:calc((100% - 1170px) / 2)}
-  body.team-view .team-stats{
-    position:absolute;top:0;right:calc(100% + 24px);width:252px;
-    grid-template-columns:1fr;gap:20px;
-  }
+  body.team-view .app{max-width:1176px}                 /* 900 محتوى + 24 فراغ + 252 بطاقات */
+  #panel-team.active{grid-template-columns:minmax(0,1fr) 252px;column-gap:24px;align-items:start}
+  #panel-team > .team-main,#panel-team > .team-auth{grid-column:1;grid-row:1}
+  #panel-team > .team-stats{grid-column:2;grid-row:1;grid-template-columns:1fr;gap:20px}
 }
 
 .stat-wrap{position:relative;opacity:0;--c:#156082;--c-ink:#ffffff}
@@ -403,3 +405,11 @@ html[data-theme="dark"] .team-abs.on{background:#4fa8cf;border-color:#4fa8cf;col
 .brk-warn.soft{background:#FFE5E5;color:#9C0006;font-weight:600}
 .team-col.brk-late,.team-sup.brk-late{box-shadow:0 0 0 2px #C00000}
 @media (prefers-reduced-motion:reduce){.team-brk.late{animation:none}}
+
+/* أزرار عنوان العمود تنزل لسطر جديد إذا ضاق المكان */
+.team-col .ch .ch-btns{flex-wrap:wrap;justify-content:center;row-gap:6px}
+.team-col{min-width:0}
+/* منع التمرير الجانبي على الشاشات الضيقة: كل الأعمدة تقدر تصغر */
+.app,.tab-panel.active{grid-template-columns:minmax(0,1fr)}
+.team-sup .ch .ch-btns{flex-wrap:wrap;justify-content:center;row-gap:6px}
+html,body{overflow-x:clip}
