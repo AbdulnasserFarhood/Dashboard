@@ -30,7 +30,6 @@ html[data-theme="dark"] .team-box .refs a:nth-of-type(3n){--c:#4fa8cf;--c-ink:#0
 .team-box .refs a:nth-of-type(10){--i:9}
 .team-box .refs a:nth-of-type(11){--i:10}
 .team-box .refs a:nth-of-type(12){--i:11}
-.team-box .refs.ai a{animation-delay:calc((var(--i) + 6) * .08s + .1s)}
 /* لمعة تمرّ على الزر عند المرور */
 .team-box .refs a::after{
   content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
@@ -441,3 +440,9 @@ html,body{overflow-x:clip}
 .team-col .ch-btns .team-abs .abs-ic{width:22px;height:14px}
 /* التابلت (أعمدة ضيقة): الأزرار تنزل لسطرين بدل ما تطلع برّا العمود */
 @media (min-width:761px) and (max-width:899px){.team-col .ch .ch-btns{flex-wrap:wrap;justify-content:center;row-gap:6px}}
+
+/* المراجع كلها بسطر واحد على الشاشات العريضة */
+@media (min-width:900px){
+  .team-box .refs{flex-wrap:nowrap;gap:6px}
+  .team-box .refs a{padding:4px 10px;font-size:12px}
+}
