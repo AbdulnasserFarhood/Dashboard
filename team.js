@@ -41,7 +41,7 @@
   cols.innerHTML = PEOPLE.slice(1).map((p, i) => {
     const idx = i + 1;
     return `<div class="box team-col">
-      <div class="ch"><strong>${esc(p.n)}</strong><span class="ch-btns">${p.link ? `<a class="team-ext" href="${esc(p.link)}" target="_blank" rel="noopener" title="فتح الموقع الرسمي لتسجيل مهام ${esc(p.n)}">↗ التسجيل الرسمي</a>` : ''}<button class="team-brk" type="button" data-brk="${idx}" disabled>☕ استراحة</button><button class="team-abs" type="button" data-abs="${idx}" title="تسجيل غياب اليوم">${ABS_ICON}<span>غياب</span></button><button class="team-plus" type="button" data-i="${idx}" title="إضافة مهمة">+</button></span></div>
+      <div class="ch"><strong>${esc(p.n)}</strong><span class="ch-btns">${p.link ? `<a class="team-ext" href="${esc(p.link)}" target="_blank" rel="noopener" title="فتح الموقع الرسمي لتسجيل مهام ${esc(p.n)}">↗ الرسمي</a>` : ''}<button class="team-brk" type="button" data-brk="${idx}" disabled>☕ استراحة</button><button class="team-abs" type="button" data-abs="${idx}" title="تسجيل غياب اليوم">${ABS_ICON}<span>غياب</span></button></span><button class="team-plus" type="button" data-i="${idx}" title="إضافة مهمة">+</button></div>
       <div class="brk-warn" id="team-bw-${idx}" hidden></div>
       <div class="stat" id="team-s-${idx}"></div>
       <div id="team-t-${idx}"></div>

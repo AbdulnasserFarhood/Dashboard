@@ -372,8 +372,6 @@ html[data-theme="dark"] .team-abs.on{background:#4fa8cf;border-color:#4fa8cf;col
 .tp-seg button.on{background:var(--accent);color:#fff}
 .tp-pop button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
-.team-col .ch strong{white-space:nowrap}
-.team-col .ch .ch-btns{margin-inline-start:auto}
 
 /* ===== صور الفريق على الكروت: مربعات بدون إطار + خط بلون الشخص تحتها ===== */
 .stat-wrap.has-photo .sc-avatar{
@@ -408,10 +406,24 @@ html[data-theme="dark"] .team-abs.on{background:#4fa8cf;border-color:#4fa8cf;col
 .team-col.brk-late,.team-sup.brk-late{box-shadow:0 0 0 2px #C00000}
 @media (prefers-reduced-motion:reduce){.team-brk.late{animation:none}}
 
-/* أزرار عنوان العمود تنزل لسطر جديد إذا ضاق المكان */
-.team-col .ch .ch-btns{flex-wrap:wrap;justify-content:center;row-gap:6px}
 .team-col{min-width:0}
 /* منع التمرير الجانبي على الشاشات الضيقة: كل الأعمدة تقدر تصغر */
 .app,.tab-panel.active{grid-template-columns:minmax(0,1fr)}
 .team-sup .ch .ch-btns{flex-wrap:wrap;justify-content:center;row-gap:6px}
 html,body{overflow-x:clip}
+
+/* عنوان عمود الموظف: الاسم يمين و«+» يسار بسطر، وتحتهم كل الأزرار بسطر واحد
+   (أول زر تحت الاسم، وآخر زر تحت «+») */
+.team-col .ch{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 8px}
+.team-col .ch strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.team-col .ch .ch-btns{grid-column:1 / -1;display:flex;flex-wrap:nowrap;justify-content:space-between;gap:6px;margin:0}
+.team-col .ch .ch-btns > *{flex:none}
+.team-col .ch strong{grid-row:1;grid-column:1}
+.team-col .ch .team-plus{grid-row:1;grid-column:2}
+.team-col .ch .ch-btns{grid-row:2;gap:4px}
+/* نصغّر الأزرار شوي لتتسع الثلاثة بسطر واحد */
+.team-col .ch-btns .team-ext,.team-col .ch-btns .team-brk,.team-col .ch-btns .team-abs{padding:3px 8px;font-size:11px}
+.team-col .ch-btns .team-abs{gap:3px}
+.team-col .ch-btns .team-abs .abs-ic{width:22px;height:14px}
+/* التابلت (أعمدة ضيقة): الأزرار تنزل لسطرين بدل ما تطلع برّا العمود */
+@media (min-width:761px) and (max-width:899px){.team-col .ch .ch-btns{flex-wrap:wrap;justify-content:center;row-gap:6px}}
