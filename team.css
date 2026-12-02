@@ -3,8 +3,39 @@
    ========================================================= */
 .team-box .refs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
 .team-box .refs b{color:var(--mute);font-weight:500;font-size:13px}
-.team-box .refs a{font-size:12.5px;padding:5px 12px;border-radius:999px;border:1px solid var(--primary);color:var(--primary);text-decoration:none}
-.team-box .refs a:hover{background:var(--primary);color:var(--primary-ink)}
+.team-box .refs a{
+  /* ألوان اللوغو: برتقالي · أصفر · كحلي */
+  --c:#156082;--c-text:var(--c);--c-ink:#fff;--i:0;
+  position:relative;overflow:hidden;isolation:isolate;
+  font-size:12.5px;font-weight:700;padding:5px 13px;border-radius:999px;text-decoration:none;
+  border:1.5px solid var(--c);color:var(--c-text);background:color-mix(in srgb,var(--c) 9%,transparent);
+  transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .3s ease,background .25s ease,color .25s ease;
+  animation:refIn .6s cubic-bezier(.2,.9,.3,1.35) both;animation-delay:calc(var(--i) * .12s + .1s);
+}
+.team-box .refs a:nth-of-type(1){--c:#E97132;--i:0}
+.team-box .refs a:nth-of-type(2){--c:#FBC132;--c-text:#9a6b00;--c-ink:#3a2a00;--i:1}
+.team-box .refs a:nth-of-type(3){--c:#156082;--i:2}
+html[data-theme="dark"] .team-box .refs a:nth-of-type(2){--c-text:#FBC132}
+html[data-theme="dark"] .team-box .refs a:nth-of-type(3){--c:#4fa8cf;--c-ink:#06141a}
+/* لمعة تمرّ على الزر عند المرور */
+.team-box .refs a::after{
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);
+  transform:translateX(-120%);
+}
+.team-box .refs a:hover,.team-box .refs a:focus-visible{
+  background:var(--c);color:var(--c-ink);transform:translateY(-3px) scale(1.06);
+  box-shadow:0 8px 18px color-mix(in srgb,var(--c) 45%,transparent);outline:none;
+}
+.team-box .refs a:hover::after{animation:refShine .7s ease}
+.team-box .refs a:active{transform:scale(.94);transition-duration:.1s}
+@keyframes refIn{from{opacity:0;transform:translateY(10px) scale(.7)}to{opacity:1;transform:none}}
+@keyframes refShine{to{transform:translateX(120%)}}
+@media (prefers-reduced-motion:reduce){
+  .team-box .refs a{animation:none;transition:background .2s,color .2s}
+  .team-box .refs a:hover{transform:none}
+  .team-box .refs a:hover::after{animation:none}
+}
 
 /* المشرف: نفس إطار الأعضاء — الاسم بالوسط و + على اليسار */
 .team-sup{padding:12px}
