@@ -447,25 +447,3 @@ html,body{overflow-x:clip}
   .team-box .refs a{padding:4px 10px;font-size:12px}
 }
 
-/* ===== أزرار عنوان الموظف بألوان الموقع (نفس أسلوب المراجع) =====
-   الرسمي: كحلي · استراحة: أصفر · غياب: برتقالي */
-.team-ext,.team-brk,.team-abs{
-  --c:#156082;--c-text:var(--c);--c-ink:#fff;
-  border:1.5px solid var(--c);color:var(--c-text);background:color-mix(in srgb,var(--c) 10%,var(--card));
-  transition:background .25s ease,color .25s ease,transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s ease;
-}
-.team-brk{--c:#FBC132;--c-text:#9a6b00;--c-ink:#3a2a00}
-.team-abs{--c:#E97132}
-html[data-theme="dark"] .team-ext{--c:#4fa8cf;--c-ink:#06141a}
-html[data-theme="dark"] .team-brk{--c-text:#FBC132}
-.team-ext:hover,.team-brk:hover:not(:disabled),.team-abs:hover:not(:disabled){
-  background:var(--c);color:var(--c-ink);transform:translateY(-2px);
-  box-shadow:0 6px 14px color-mix(in srgb,var(--c) 40%,transparent);
-}
-.team-abs:hover:not(:disabled) .abs-ic{fill:#fff}
-.team-brk:disabled{opacity:.6}
-/* الحالات الفعّالة تبقى واضحة */
-.team-brk.on{background:#FBC132;border-color:#FBC132;color:#3a2a00}
-.team-brk.late{background:#C00000;border-color:#C00000;color:#fff}
-.team-abs.on{background:#156082;border-color:#156082;color:#fff}
-.team-abs.on .abs-ic{fill:#FBC132}
