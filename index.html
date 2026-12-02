@@ -73,6 +73,7 @@
   <nav class="tabs" id="tabsNav">
     <button class="tab-btn active" type="button" data-tab="personal">🏠 مساحتي الشخصية</button>
     <button class="tab-btn" type="button" data-tab="team">👥 متابعة الفريق</button>
+    <button class="tab-btn" type="button" data-tab="results">📊 النتائج</button>
   </nav>
 
   <div class="tab-panel active" id="panel-personal">
@@ -189,6 +190,21 @@
 
     <section class="team-cols" id="teamCols"></section>
     </div>
+  </div>
+
+  <!-- 📊 النتائج: نتائج كل شخص خلال شهر كامل -->
+  <div class="tab-panel" id="panel-results">
+    <section class="box res-top">
+      <div class="res-title">
+        <h2>نتائج الشهر</h2>
+        <p class="hint" id="resSummary">—</p>
+      </div>
+      <label class="res-pick">الشهر
+        <select id="resMonth" aria-label="اختيار الشهر"></select>
+      </label>
+    </section>
+    <div id="resSup"></div>
+    <section class="res-cols" id="resCols"></section>
   </div>
 
   <footer>

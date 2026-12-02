@@ -22,5 +22,5 @@
   });
 
   const saved = localStorage.getItem(STORE_KEY);
-  if (saved === "team" || saved === "personal") activate(saved);
+  if (saved === "team" || saved === "personal" || saved === "results") activate(saved);
 })();

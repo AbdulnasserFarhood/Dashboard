@@ -167,6 +167,7 @@
     renderAlerts(alerts);
     renderStats();
     renderAbsence();
+    renderResults();
   }
 
   /* =========================================================
@@ -239,6 +240,91 @@
     }
   });
   setInterval(() => { if (!document.hidden) renderBreaks(); }, 15 * 1000);
+
+  /* =========================================================
+     📊 النتائج: بطاقة لكل شخص بنتائج شهر كامل (الشهر يُختار من القائمة)
+     ========================================================= */
+  const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const RES_COLORS = ['#156082', '#FBC132', '#E97132', '#FB416A'];
+  const monthLabel = (ym) => { const [y, m] = ym.split('-').map(Number); return AR_MONTHS[m - 1] + ' ' + y; };
+  let resMonth = '';
+  function monthResult(p, ym) {
+    const [y, m] = ym.split('-').map(Number);
+    const mine = rows.filter((r) => belongs(p, r) && String(r.date).startsWith(ym));
+    const tasks = mine.filter((r) => !isAbsence(r));
+    const done = tasks.filter(isDone);
+    const absent = new Set(mine.filter(isAbsence).map((r) => r.date)).size;
+    const noTimeN = tasks.filter((r) => !(parseFloat(r.hours) > 0) && !r.timer).length;
+    const h = hoursStats(p, new Date(y, m - 1, 1), new Date(y, m, 0), MONTH_HOURS);
+    // متأخرة: موعد التسليم مرّ وآخر سجل للمهمة (خلال الشهر) ليس «تم»
+    const monthEnd = ym + '-31', today = isoOf(new Date());
+    const cut = today < monthEnd ? today : monthEnd;
+    const latest = new Map(), due = new Map();
+    tasks.forEach((r) => {
+      const k = looseKey(r.desc), c = latest.get(k);
+      if (!c || String(r.date) > String(c.date) || (r.date === c.date && r._i > c._i)) latest.set(k, r);
+      if (r.due && (!due.has(k) || String(r.date) >= String(due.get(k).date))) due.set(k, r);
+    });
+    const late = [...latest.entries()].filter(([k, r]) => !isDone(r) && due.has(k) && due.get(k).due < cut).length;
+    const types = {};
+    tasks.forEach((r) => { const t = String(r.type || '').trim() || 'بدون نوع'; types[t] = (types[t] || 0) + 1; });
+    const doneNames = [];
+    done.forEach((r) => { if (!doneNames.some((x) => looseKey(x) === looseKey(r.desc))) doneNames.push(r.desc); });
+    return { total: tasks.length, done: done.length, pct: tasks.length ? Math.round(done.length / tasks.length * 100) : 0,
+      hours: h.logged, target: h.target, absent, late, noTime: noTimeN,
+      types: Object.entries(types).sort((a, b) => b[1] - a[1]).slice(0, 4), doneNames };
+  }
+  function resCard(p, i, R, best) {
+    const sup = i === 0;
+    const kpi = (v, l, cls) => `<div class="res-kpi${cls ? ' ' + cls : ''}"><b>${v}</b><span>${l}</span></div>`;
+    const hp = R.target ? Math.min(100, Math.round(R.hours / R.target * 100)) : 0;
+    return `<article class="res-card${sup ? ' sup' : ''}${best ? ' best' : ''}" style="--c:${RES_COLORS[i % RES_COLORS.length]}">
+      ${best ? '<span class="res-crown">👑 الأفضل أداءً</span>' : ''}
+      <header class="res-head">
+        ${p.photo ? `<img class="res-ph" src="${esc(p.photo)}" alt="${esc(p.n)}" loading="lazy">` : `<span class="res-ph">${esc(p.n.charAt(0))}</span>`}
+        <div><h3>${esc(p.n)}</h3><small>${sup ? 'المشرف' : 'فريق الميديا'}</small></div>
+      </header>
+      <div class="res-kpis">
+        ${kpi(R.total, 'مهمة')}
+        ${kpi(R.done, 'مكتملة')}
+        ${kpi(R.pct + '%', 'نسبة الإنجاز')}
+        ${kpi(R.hours + `<small> / ${R.target}</small>`, 'ساعة عمل', R.target && R.hours < R.target * 0.8 && monthIsPast(resMonth) ? 'low' : '')}
+        ${kpi(R.absent, 'يوم غياب', R.absent ? 'warn' : '')}
+        ${kpi(R.late, 'متأخرة', R.late ? 'warn' : '')}
+        ${kpi(R.noTime, 'بلا وقت', R.noTime ? 'warn' : '')}
+      </div>
+      <div class="res-bars">
+        <div class="res-bar"><span>الإنجاز</span><i><em style="width:${R.pct}%"></em></i><b>${R.pct}%</b></div>
+        <div class="res-bar"><span>الساعات</span><i><em style="width:${hp}%"></em></i><b>${hp}%</b></div>
+      </div>
+      ${R.types.length ? `<div class="res-types">${R.types.map(([t, n]) => `<span>${esc(t)} <b>${n}</b></span>`).join('')}</div>` : ''}
+      ${R.doneNames.length ? `<details class="res-done"><summary>المهام المكتملة (${R.doneNames.length})</summary><ul>${R.doneNames.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></details>` : '<p class="res-empty">لا مهام مكتملة في هذا الشهر</p>'}
+    </article>`;
+  }
+  const monthIsPast = (ym) => ym < thisMonth();
+  function renderResults() {
+    const sel = $("resMonth"), supBox = $("resSup"), colsBox = $("resCols");
+    if (!sel || !supBox) return;
+    const months = [...new Set(rows.map((r) => String(r.date).slice(0, 7)).filter((x) => /^\d{4}-\d{2}$/.test(x)).concat(thisMonth()))].sort().reverse();
+    if (!resMonth || !months.includes(resMonth)) resMonth = thisMonth();
+    const opts = months.map((ym) => `<option value="${ym}"${ym === resMonth ? ' selected' : ''}>${monthLabel(ym)}</option>`).join('');
+    if (sel.innerHTML !== opts) sel.innerHTML = opts;
+    if (!rows.length) {
+      supBox.innerHTML = '';
+      colsBox.innerHTML = `<p class="res-empty">${teamKey ? 'جارٍ تحميل البيانات…' : 'أدخل مفتاح الفريق من تبويب «متابعة الفريق» لعرض النتائج'}</p>`;
+      $("resSummary").textContent = '—';
+      return;
+    }
+    const res = PEOPLE.map((p) => monthResult(p, resMonth));
+    let best = -1, bestSc = -1;
+    res.forEach((R, i) => { if (i === 0 || R.total < BEST_MIN) return; const sc = (R.done + 2) / (R.total + 4); if (sc > bestSc) { bestSc = sc; best = i; } });
+    supBox.innerHTML = resCard(PEOPLE[0], 0, res[0], false);
+    colsBox.innerHTML = PEOPLE.slice(1).map((p, k) => resCard(p, k + 1, res[k + 1], best === k + 1)).join('');
+    const T = res.reduce((a, R) => ({ t: a.t + R.total, d: a.d + R.done, h: a.h + R.hours }), { t: 0, d: 0, h: 0 });
+    $("resSummary").textContent = `${monthLabel(resMonth)} · الفريق: ${T.t} مهمة · ${T.d} مكتملة (${T.t ? Math.round(T.d / T.t * 100) : 0}%) · ${Math.round(T.h * 10) / 10} ساعة`;
+  }
+  document.addEventListener('change', (e) => { if (e.target.id === 'resMonth') { resMonth = e.target.value; renderResults(); } });
+  document.addEventListener('tab-change', (e) => { if (e.detail === 'results') renderResults(); });
 
   /* ----- زر غياب اليوم (أيقونة الغياب: برتقالي عادةً، أصفر عند تسجيل الغياب) ----- */
   const absentToday = (i) => rows.some((r) => belongs(PEOPLE[i], r) && isAbsence(r) && r.date === isoOf(new Date()));
