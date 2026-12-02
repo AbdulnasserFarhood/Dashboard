@@ -58,7 +58,8 @@
   const OPEN_DAYS = 3;      // مهمة غير مكتملة أقدم من هذا = تنبيه
   const LOOKBACK_DAYS = 30; // لا ننبّه على مهام أقدم من شهر
   const BEST_MIN = 5;       // أقل عدد مهام بالشهر لدخول مقارنة «الأفضل أداءً»
-  const DAY_HOURS = 7;      // ساعات الدوام اليومية (9:00 – 4:00)
+  const WEEK_HOURS = 35;    // ساعات الدوام المطلوبة بالأسبوع (الأحد → الخميس)
+  const MONTH_HOURS = 152;  // ساعات الدوام المطلوبة بالشهر
   const SHIFT_END = 16;     // اليوم الحالي يُحسب ضمن المطلوب بعد هذه الساعة فقط
   const WORK_DAYS = [0, 1, 2, 3, 4]; // الأحد → الخميس
   let holidays = [];        // من ورقة «العطل»
@@ -264,7 +265,8 @@
               <div class="sc-name">${name}</div>
               <div class="sc-line"><span class="sc-num">0</span> مهمة خلال هذا الشهر</div>
               <div class="sc-rate" title="المهام المكتملة (تم) من مهام هذا الشهر"><span class="sc-bar"><i></i></span><span class="sc-pct">0%</span> إنجاز</div>
-              <div class="sc-week" title="ساعات المهام المسجّلة هذا الأسبوع (من الأحد) مقابل ساعات الدوام المطلوبة حتى الآن — بدون أيام العطل والغياب"><span class="sc-wbar"><i></i></span><span class="sc-wtxt">هالأسبوع: <b>0</b> من 0 س</span></div>
+              <div class="sc-week wk" title="ساعات المهام المسجّلة هذا الأسبوع مقابل المطلوب (${WEEK_HOURS} ساعة، ناقص أيام العطل والغياب). الرقم الأحمر = متأخر عن المطلوب حتى اليوم."><span class="sc-wbar"><i></i></span><span class="sc-wtxt">هالأسبوع: <b>0</b> من ${WEEK_HOURS} س</span></div>
+              <div class="sc-week mo" title="ساعات المهام المسجّلة هذا الشهر مقابل المطلوب (${MONTH_HOURS} ساعة، ناقص أيام العطل والغياب). الرقم الأحمر = متأخر عن المطلوب حتى اليوم."><span class="sc-wbar"><i></i></span><span class="sc-wtxt">هالشهر: <b>0</b> من ${MONTH_HOURS} س</span></div>
             </div>
           </div>
         </div>`;
@@ -279,26 +281,44 @@
     return personMonth(PEOPLE[+key]);
   }
 
-  /* ----- ساعات الأسبوع: المسجّل مقابل المطلوب حتى الآن ----- */
+  /* ----- ساعات الأسبوع والشهر: المسجّل مقابل المطلوب ----- */
   const isoOf = (d) => d.toLocaleDateString('en-CA');
-  function weekStats(p) {
-    const now = new Date(), today = isoOf(now);
-    const start = new Date(now); start.setDate(now.getDate() - now.getDay()); // الأحد
-    const mine = rows.filter((r) => belongs(p, r) && r.date >= isoOf(start) && r.date <= today);
+  // target = الهدف الكامل للفترة. أيام العطل والغياب تُنقص الهدف بنسبتها من أيام الدوام.
+  function hoursStats(p, start, end, target) {
+    const now = new Date(), today = isoOf(now), s0 = isoOf(start), e0 = isoOf(end);
+    const mine = rows.filter((r) => belongs(p, r) && r.date >= s0 && r.date <= e0);
     const absent = new Set(mine.filter(isAbsence).map((r) => r.date));
-    const off = (iso) => holidays.some((h) => iso >= h.from && iso <= h.to && (!h.name || p.n.toLowerCase().includes(h.name.toLowerCase()) || h.name.toLowerCase().includes(p.k)));
-    let days = 0;
-    for (const d = new Date(start); isoOf(d) <= today; d.setDate(d.getDate() + 1)) {
+    const off = (iso) => holidays.some((h) => iso >= h.from && iso <= h.to && (!h.name || p.n.toLowerCase().includes(h.name.toLowerCase()) || h.name.toLowerCase().includes(String(p.k).toLowerCase())));
+    let all = 0, work = 0, elapsed = 0;
+    for (const d = new Date(start); isoOf(d) <= e0; d.setDate(d.getDate() + 1)) {
+      if (!WORK_DAYS.includes(d.getDay())) continue;
+      all++;
       const iso = isoOf(d);
-      if (!WORK_DAYS.includes(d.getDay()) || absent.has(iso) || off(iso)) continue;
-      if (iso === today && now.getHours() < SHIFT_END) continue;
-      days++;
+      if (absent.has(iso) || off(iso)) continue;
+      work++;
+      if (iso < today || (iso === today && now.getHours() >= SHIFT_END)) elapsed++;
     }
-    const logged = mine.filter((r) => !isAbsence(r)).reduce((a, r) => a + (parseFloat(r.hours) || 0), 0);
-    return { logged: Math.round(logged * 10) / 10, expected: days * DAY_HOURS };
+    const logged = mine.filter((r) => !isAbsence(r) && r.date <= today).reduce((a, r) => a + (parseFloat(r.hours) || 0), 0);
+    return {
+      logged: Math.round(logged * 10) / 10,
+      target: all ? Math.round(target * work / all) : 0,   // الهدف بعد خصم العطل والغياب
+      pace: all ? target * elapsed / all : 0,              // المطلوب حتى الآن (للّون الأحمر)
+    };
   }
-  function weekText(w) {
-    return w.expected ? `هالأسبوع: <b>${w.logged}</b> من ${w.expected} س` : `هالأسبوع: <b>${w.logged}</b> س`;
+  function weekStats(p) {
+    const now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay()); // الأحد
+    const end = new Date(start); end.setDate(start.getDate() + 6);
+    return hoursStats(p, start, end, WEEK_HOURS);
+  }
+  function monthStats(p) {
+    const now = new Date();
+    return hoursStats(p, new Date(now.getFullYear(), now.getMonth(), 1), new Date(now.getFullYear(), now.getMonth() + 1, 0), MONTH_HOURS);
+  }
+  const sumHours = (list) => list.reduce((a, x) => ({ logged: Math.round((a.logged + x.logged) * 10) / 10, target: a.target + x.target, pace: a.pace + x.pace }), { logged: 0, target: 0, pace: 0 });
+  function hoursLine(el, label, h) {
+    el.querySelector('.sc-wtxt').innerHTML = `${label}: <b>${h.logged}</b> من ${h.target} س`;
+    el.querySelector('.sc-wbar i').style.width = (h.target ? Math.min(100, h.logged / h.target * 100) : 0) + '%';
+    el.classList.toggle('low', h.pace > 0 && h.logged < h.pace * 0.8);
   }
 
   function renderStats() {
@@ -308,16 +328,12 @@
         + statCard(PEOPLE.length, '∑', 'مجموع مهام الفريق', ' total');
     }
     const best = bestIndex();
-    const weeks = PEOPLE.map(weekStats);
+    const weeks = PEOPLE.map(weekStats), months = PEOPLE.map(monthStats);
     statsBox.querySelectorAll('.stat-wrap').forEach((w) => {
       const d = cardData(w.dataset.card);
-      const wk = w.dataset.card === 'total'
-        ? weeks.reduce((a, x) => ({ logged: Math.round((a.logged + x.logged) * 10) / 10, expected: a.expected + x.expected }), { logged: 0, expected: 0 })
-        : weeks[+w.dataset.card];
-      const wl = w.querySelector('.sc-week');
-      wl.querySelector('.sc-wtxt').innerHTML = weekText(wk);
-      wl.querySelector('.sc-wbar i').style.width = (wk.expected ? Math.min(100, wk.logged / wk.expected * 100) : 0) + '%';
-      wl.classList.toggle('low', wk.expected > 0 && wk.logged < wk.expected * 0.8);
+      const tot = w.dataset.card === 'total';
+      hoursLine(w.querySelector('.sc-week.wk'), 'هالأسبوع', tot ? sumHours(weeks) : weeks[+w.dataset.card]);
+      hoursLine(w.querySelector('.sc-week.mo'), 'هالشهر', tot ? sumHours(months) : months[+w.dataset.card]);
       w.classList.toggle('best', String(best) === w.dataset.card);
       const num = w.querySelector('.sc-num'), pct = w.querySelector('.sc-pct'), bar = w.querySelector('.sc-bar i');
       const oldN = num.dataset.target, oldP = pct.dataset.target;
