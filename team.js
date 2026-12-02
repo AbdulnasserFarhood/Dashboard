@@ -13,8 +13,9 @@
   const PEOPLE = [
     { n: 'Abdulnasser', k: 'abdulnasser' },
     { n: 'Khaled Moussa', k: 'khaled' },
-    { n: 'Osama Ammar', k: 'osama' },
-    { n: 'Ali Khalaf', k: 'ali' },
+    // link: زر يفتح الموقع الرسمي لتسجيل المهام (اختياري)
+    { n: 'Osama Ammar', k: 'osama', link: 'https://attendance.35-252-108-239.sslip.io/en/dashboard' },
+    { n: 'Ali Khalaf', k: 'ali', link: 'https://attendance.35-252-108-239.sslip.io/en/tasks/1684' },
   ];
   const TYPES = ['مونتاج', 'تصميم جرافيك', 'كتابة محتوى', 'تصوير فيديو', 'تصوير فوتوغرافي', 'توثيق ومتابعة', 'تحرير وترجمة', 'تغطية فعالية', 'تسويق', 'أخرى', 'تنسيق مناهج'];
   const PROJECTS = ['RoboGeex', 'InJoy Toys', 'FGC', 'FGC & RoboGeex', 'curricula'];
@@ -33,7 +34,7 @@
   cols.innerHTML = PEOPLE.slice(1).map((p, i) => {
     const idx = i + 1;
     return `<div class="box team-col">
-      <div class="ch"><strong>${esc(p.n)}</strong><span class="ch-btns"><button class="team-abs" type="button" data-abs="${idx}" title="تسجيل غياب اليوم">🏖 غياب</button><button class="team-plus" type="button" data-i="${idx}" title="إضافة مهمة">+</button></span></div>
+      <div class="ch"><strong>${esc(p.n)}</strong><span class="ch-btns">${p.link ? `<a class="team-ext" href="${esc(p.link)}" target="_blank" rel="noopener" title="فتح الموقع الرسمي لتسجيل مهام ${esc(p.n)}">↗ التسجيل الرسمي</a>` : ''}<button class="team-abs" type="button" data-abs="${idx}" title="تسجيل غياب اليوم">🏖 غياب</button><button class="team-plus" type="button" data-i="${idx}" title="إضافة مهمة">+</button></span></div>
       <div class="stat" id="team-s-${idx}"></div>
       <div id="team-t-${idx}"></div>
       <div id="team-l-${idx}"></div>

@@ -33,6 +33,10 @@
 .team-abs:hover{border-color:var(--primary);color:var(--ink)}
 .team-abs.on{background:#DDEBF7;border-color:#9DC3E6;color:#1F3864}
 .team-abs:disabled{opacity:.6;cursor:wait}
+.team-ext{border:1px solid #9DC3E6;background:#EEF5FB;color:#156082;border-radius:999px;padding:3px 10px;
+  font-size:11.5px;font-weight:700;text-decoration:none;white-space:nowrap;transition:background .2s,border-color .2s}
+.team-ext:hover{background:#DDEBF7;border-color:#156082}
+.team-col .ch{gap:6px;flex-wrap:wrap}
 .sc-week{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11.5px;color:var(--mute);white-space:nowrap}
 .sc-week b{color:var(--ink);font-variant-numeric:tabular-nums}
 .sc-week .sc-wbar{flex:1;min-width:40px;height:4px;border-radius:99px;background:var(--line);overflow:hidden}
