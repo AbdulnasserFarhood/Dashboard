@@ -12,9 +12,9 @@
 
   const PEOPLE = [
     { n: 'Abdulnasser', k: 'abdulnasser' },
-    { n: 'Khaled Moussa', k: 'khaled' },
     // link: زر يفتح الموقع الرسمي لتسجيل المهام (اختياري)
-    { n: 'Osama Ammar', k: 'osama', link: 'https://attendance.35-252-108-239.sslip.io/en/dashboard' },
+    { n: 'Khaled Moussa', k: 'khaled', link: 'https://www.robogeex.com/odoo/action-469' },
+   { n: 'Osama Ammar', k: 'osama', link: 'https://attendance.35-252-108-239.sslip.io/en/dashboard' },
     { n: 'Ali Khalaf', k: 'ali', link: 'https://attendance.35-252-108-239.sslip.io/en/tasks/1684' },
   ];
   const TYPES = ['مونتاج', 'تصميم جرافيك', 'كتابة محتوى', 'تصوير فيديو', 'تصوير فوتوغرافي', 'توثيق ومتابعة', 'تحرير وترجمة', 'تغطية فعالية', 'تسويق', 'أخرى', 'تنسيق مناهج'];
