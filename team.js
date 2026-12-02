@@ -11,11 +11,11 @@
   /* =================================================== */
 
   const PEOPLE = [
-    { n: 'Abdulnasser', k: 'abdulnasser', link: 'https://www.robogeex.com/odoo/action-469' },
-    { n: 'Khaled Moussa', k: 'khaled', link: 'https://www.robogeex.com/odoo/action-469' },
+    { n: 'Abdulnasser', k: 'abdulnasser', photo: 'team/abdulnasser.jpg', link: 'https://www.robogeex.com/odoo/action-469' },
+    { n: 'Khaled Moussa', k: 'khaled', photo: 'team/khaled.jpg', link: 'https://www.robogeex.com/odoo/action-469' },
     // link: زر يفتح الموقع الرسمي لتسجيل المهام (اختياري)
-    { n: 'Osama Ammar', k: 'osama', link: 'https://attendance.35-252-108-239.sslip.io/en/dashboard' },
-    { n: 'Ali Khalaf', k: 'ali', link: 'https://attendance.35-252-108-239.sslip.io/en/tasks/1684' },
+    { n: 'Osama Ammar', k: 'osama', photo: 'team/osama.jpg', link: 'https://attendance.35-252-108-239.sslip.io/en/dashboard' },
+    { n: 'Ali Khalaf', k: 'ali', photo: 'team/ali.jpg', link: 'https://attendance.35-252-108-239.sslip.io/en/tasks/1684' },
   ];
   const TYPES = ['مونتاج', 'تصميم جرافيك', 'كتابة محتوى', 'تصوير فيديو', 'تصوير فوتوغرافي', 'توثيق ومتابعة', 'تحرير وترجمة', 'تغطية فعالية', 'تسويق', 'أخرى', 'تنسيق مناهج'];
   const PROJECTS = ['RoboGeex', 'InJoy Toys', 'FGC', 'FGC & RoboGeex', 'curricula'];
@@ -60,6 +60,7 @@
   const OPEN_DAYS = 3;      // مهمة غير مكتملة أقدم من هذا = تنبيه
   const LOOKBACK_DAYS = 30; // لا ننبّه على مهام أقدم من شهر
   const BEST_MIN = 5;       // أقل عدد مهام بالشهر لدخول مقارنة «الأفضل أداءً»
+  const TEAM_PHOTO = 'team/team.jpg'; // صورة الفريق على كرت المجموع
   const WEEK_HOURS = 35;    // ساعات الدوام المطلوبة بالأسبوع (الأحد → الخميس)
   const MONTH_HOURS = 152;  // ساعات الدوام المطلوبة بالشهر
   const SHIFT_END = 16;     // اليوم الحالي يُحسب ضمن المطلوب بعد هذه الساعة فقط
@@ -326,8 +327,12 @@
   function renderStats() {
     if (!statsBox) return;
     if (!statsBox.children.length) {
-      statsBox.innerHTML = PEOPLE.map((p, i) => statCard(i, esc(p.n.trim().charAt(0).toUpperCase()), esc(p.n), '')).join('')
-        + statCard(PEOPLE.length, '∑', 'مجموع مهام الفريق', ' total');
+      // صورة لكل شخص (إن لم تُحمَّل يظهر الحرف الأول بدلها)
+      const av = (src, alt, fallback) => src
+        ? `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" onerror="this.replaceWith(document.createTextNode('${fallback}'))">`
+        : fallback;
+      statsBox.innerHTML = PEOPLE.map((p, i) => statCard(i, av(p.photo, p.n, esc(p.n.trim().charAt(0).toUpperCase())), esc(p.n), p.photo ? ' has-photo' : '')).join('')
+        + statCard(PEOPLE.length, av(TEAM_PHOTO, 'فريق الميديا', '∑'), 'مجموع مهام الفريق', ' total has-photo');
     }
     const best = bestIndex();
     const weeks = PEOPLE.map(weekStats), months = PEOPLE.map(monthStats);

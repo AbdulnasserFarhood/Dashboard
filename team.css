@@ -370,3 +370,12 @@ html[data-theme="dark"] .team-abs.on{background:#4fa8cf;border-color:#4fa8cf;col
 
 .team-col .ch strong{white-space:nowrap}
 .team-col .ch .ch-btns{margin-inline-start:auto}
+
+/* ===== صور الفريق على الكروت ===== */
+.stat-wrap.has-photo .sc-avatar{width:50px;height:50px;border-radius:50%;padding:0;overflow:hidden;
+  background:var(--c);box-shadow:0 0 0 3px var(--c),0 6px 14px color-mix(in srgb,var(--c) 35%,transparent)}
+.stat-wrap.has-photo .sc-avatar img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s ease}
+.stat-wrap.has-photo:hover .sc-avatar img{transform:scale(1.08)}
+.stat-wrap.total.has-photo .sc-avatar{width:78px;height:36px;border-radius:10px;
+  box-shadow:0 0 0 3px rgba(255,255,255,.85),0 6px 16px rgba(0,0,0,.25)}
+.stat-wrap.total.has-photo .sc-avatar img{object-position:center 35%}
