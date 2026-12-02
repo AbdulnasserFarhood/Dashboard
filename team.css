@@ -63,7 +63,7 @@ html[data-theme="dark"] .team-box .refs a:nth-of-type(3){--c:#4fa8cf;--c-ink:#06
   font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:border-color .2s,color .2s,background .2s}
 .team-abs:hover{border-color:var(--primary);color:var(--ink)}
 .team-abs{display:inline-flex;align-items:center;gap:5px}
-.team-abs .abs-ic{width:19px;height:19px;flex:none;fill:#E97132;transition:transform .3s cubic-bezier(.3,1.6,.5,1),fill .2s}
+.team-abs .abs-ic{width:27px;height:17px;flex:none;fill:#E97132;transition:transform .3s cubic-bezier(.3,1.6,.5,1),fill .2s}
 .team-abs:hover .abs-ic{transform:scale(1.15) rotate(-6deg)}
 .team-abs.on{background:#156082;border-color:#156082;color:#fff}
 .team-abs.on .abs-ic{fill:#FBC132}
