@@ -11,11 +11,10 @@
   /* =================================================== */
 
   const PEOPLE = [
-      { n: 'Abdulnasser', k: 'Abdulnasser'},
+    { n: 'Abdulnasser', k: 'abdulnasser', link: 'https://www.robogeex.com/odoo/action-469' },
+    { n: 'Khaled Moussa', k: 'khaled', link: 'https://www.robogeex.com/odoo/action-469' },
     // link: زر يفتح الموقع الرسمي لتسجيل المهام (اختياري)
-   
-     { n: 'Khaled Moussa', k: 'khaled', link: 'https://www.robogeex.com/odoo/action-469' },
-   { n: 'Osama Ammar', k: 'osama', link: 'https://attendance.35-252-108-239.sslip.io/en/dashboard' },
+    { n: 'Osama Ammar', k: 'osama', link: 'https://attendance.35-252-108-239.sslip.io/en/dashboard' },
     { n: 'Ali Khalaf', k: 'ali', link: 'https://attendance.35-252-108-239.sslip.io/en/tasks/1684' },
   ];
   const TYPES = ['مونتاج', 'تصميم جرافيك', 'كتابة محتوى', 'تصوير فيديو', 'تصوير فوتوغرافي', 'توثيق ومتابعة', 'تحرير وترجمة', 'تغطية فعالية', 'تسويق', 'أخرى', 'تنسيق مناهج'];
@@ -32,6 +31,10 @@
 
   /* ----- بناء الأعمدة ----- */
   $("team-n-0").textContent = PEOPLE[0].n;
+  if (PEOPLE[0].link) {
+    const btns = document.querySelector('.team-sup .ch-btns');
+    if (btns) btns.insertAdjacentHTML('afterbegin', `<a class="team-ext" href="${esc(PEOPLE[0].link)}" target="_blank" rel="noopener" title="فتح الموقع الرسمي لتسجيل مهام ${esc(PEOPLE[0].n)}">↗ التسجيل الرسمي</a>`);
+  }
   cols.innerHTML = PEOPLE.slice(1).map((p, i) => {
     const idx = i + 1;
     return `<div class="box team-col">
@@ -59,7 +62,7 @@
   const WORK_DAYS = [0, 1, 2, 3, 4]; // الأحد → الخميس
   let holidays = [];        // من ورقة «العطل»
 
-  const belongs = (p, r) => String(r.name || '').toLowerCase().includes(p.k);
+  const belongs = (p, r) => String(r.name || '').toLowerCase().includes(String(p.k).toLowerCase());
   const stOf = (r) => String(r.status || '').trim();
   const isAbsence = (r) => stOf(r) === 'غياب';
   const isDone = (r) => stOf(r) === 'تم';
