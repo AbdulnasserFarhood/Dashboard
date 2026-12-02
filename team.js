@@ -11,6 +11,7 @@
   /* =================================================== */
 
   const PEOPLE = [
+      { n: 'Abdulnasser', k: 'Abdulnasser'},
     // link: زر يفتح الموقع الرسمي لتسجيل المهام (اختياري)
     { n: 'Abdulnasser', k: 'Abdulnasser', link: 'https://www.robogeex.com/odoo/action-469' },
      { n: 'Khaled Moussa', k: 'khaled', link: 'https://www.robogeex.com/odoo/action-469' },
