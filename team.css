@@ -191,6 +191,8 @@ html[data-theme="dark"] .team-abs.on{background:#4fa8cf;border-color:#4fa8cf;col
   #panel-team.active{grid-template-columns:minmax(0,1fr) 252px;column-gap:24px;align-items:start}
   #panel-team > .team-main,#panel-team > .team-auth{grid-column:1;grid-row:1}
   #panel-team > .team-stats{grid-column:2;grid-row:1;grid-template-columns:1fr;gap:20px}
+  /* الشريط العلوي والتبويبات بعرض عمود المحتوى فقط (فوق الموظفين)، متل قبل */
+  body.team-view .app > .topbar,body.team-view .app > .tabs{margin-left:276px}
 }
 
 .stat-wrap{position:relative;opacity:0;--c:#156082;--c-ink:#ffffff}

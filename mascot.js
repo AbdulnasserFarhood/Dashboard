@@ -31,8 +31,9 @@
     const tb = topbar.getBoundingClientRect();
     const aLeft = tb.left + parseFloat(getComputedStyle(topbar).paddingLeft || 0);
     const aRight = aLeft + actions.offsetWidth;
-    const push = !!stats && document.body.classList.contains('team-view')
-      && getComputedStyle(stats).position === 'absolute';
+    // البطاقات عمود على يسار الشريط العلوي (شاشة عريضة) ← نزيح الأزرار لتصطفّ مع حافة البطاقات
+    const sr = stats ? stats.getBoundingClientRect() : null;
+    const push = !!sr && sr.width > 0 && document.body.classList.contains('team-view') && sr.right <= tb.left + 1;
     const signLeft = push ? aLeft - st.left : 10; // مكان اللافتة النهائي داخل المساحة
     return {
       start: st.width + 120,
