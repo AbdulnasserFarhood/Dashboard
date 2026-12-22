@@ -483,6 +483,7 @@
   }
 
   function renderStats() {
+    renderProj();
     if (!statsBox) return;
     if (!statsBox.children.length) {
       // صورة لكل شخص (إن لم تُحمَّل يظهر الحرف الأول بدلها)
@@ -514,6 +515,7 @@
   }
 
   function playStats() {
+    playProj();
     if (!statsBox || !loaded) return;
     statsBox.classList.remove('play', 'show-best');
     void statsBox.offsetWidth; // لإعادة تشغيل حركة الظهور
@@ -534,6 +536,93 @@
     });
     // التاج يظهر بعد انتهاء عدّ كل البطاقات
     bestTimer = setTimeout(() => statsBox.classList.add('show-best'), reduceMotion ? 0 : (wraps.length - 1) * 350 + 1400);
+  }
+
+
+  /* =========================================================
+     بطاقات المشاريع (يمين الصفحة): ساعات وعدد مهام كل مشروع هذا الشهر
+     المطابقة بالاسم: «FGC & RoboGeex» بتنحسب ضمن RoboGeex
+     ========================================================= */
+  const PROJ_CARDS = [
+    { k: 'robogeex', n: 'RoboGeex', test: /robo\s*geex/i, icon: 'R', c: '#E95F4F' },
+    { k: 'injoy', n: 'InJoy Toys', test: /in\s*joy/i, icon: 'J', c: '#7A5AF8' },
+  ];
+  const projBox = $("teamProj");
+  const r1 = (x) => Math.round(x * 10) / 10;
+  function projData(pc) {
+    const mon = rows.filter((r) => inMonth(r) && !isAbsence(r));
+    const teamH = mon.reduce((a, r) => a + (parseFloat(r.hours) || 0), 0);
+    const mine = mon.filter((r) => pc.test.test(String(r.project || '')));
+    const hours = mine.reduce((a, r) => a + (parseFloat(r.hours) || 0), 0);
+    const now = new Date(), wk0 = isoOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay()));
+    const week = rows.filter((r) => !isAbsence(r) && String(r.date) >= wk0 && pc.test.test(String(r.project || '')));
+    const ever = rows.filter((r) => !isAbsence(r) && pc.test.test(String(r.project || ''))); // من أول السجل
+    return {
+      hours: r1(hours), tasks: mine.length,
+      share: teamH ? Math.round(hours / teamH * 100) : 0,
+      wHours: r1(week.reduce((a, r) => a + (parseFloat(r.hours) || 0), 0)), wTasks: week.length,
+      allHours: r1(ever.reduce((a, r) => a + (parseFloat(r.hours) || 0), 0)), allTasks: ever.length,
+    };
+  }
+  function countUpDec(el, from, to, dur = 1000) {
+    cancelAnimationFrame(el._raf);
+    const fmt = (v) => (Number.isInteger(to) ? Math.round(v) : v.toFixed(1));
+    if (reduceMotion) { el.textContent = fmt(to); return; }
+    const t0 = performance.now();
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / dur);
+      el.textContent = fmt(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) el._raf = requestAnimationFrame(step);
+    };
+    el._raf = requestAnimationFrame(step);
+  }
+  function renderProj() {
+    if (!projBox) return;
+    if (!projBox.children.length) {
+      projBox.innerHTML = PROJ_CARDS.map((pc, i) => `
+        <div class="stat-wrap proj" style="--d:${i};--c:${pc.c};--c-ink:#fff" data-proj="${i}">
+          <div class="stat-card">
+            <div class="sc-avatar">${pc.icon}</div>
+            <div class="sc-body">
+              <div class="sc-name">${esc(pc.n)}</div>
+              <div class="sc-line"><span class="sc-num">0</span> ساعة هالشهر</div>
+              <div class="sc-rate" title="حصة هذا المشروع من كل ساعات الفريق المسجّلة هذا الشهر"><span class="sc-bar"><i></i></span><span class="sc-pct">0%</span> من الساعات</div>
+              <div class="sc-week pj-m"><span class="sc-wtxt">📋 هالشهر: <b>0</b> مهمة</span></div>
+              <div class="sc-week pj-w"><span class="sc-wtxt">هالأسبوع: <b>0</b> س · 0 مهمة</span></div>
+              <div class="sc-all" title="مجموع كل الساعات والمهام المسجّلة لهذا المشروع من أول السجل"><span>∑ من البداية</span><b>0</b> س · <em>0</em> مهمة</div>
+            </div>
+          </div>
+        </div>`).join('');
+    }
+    projBox.querySelectorAll('.stat-wrap').forEach((w) => {
+      const d = projData(PROJ_CARDS[+w.dataset.proj]);
+      w.querySelector('.pj-m .sc-wtxt').innerHTML = `📋 هالشهر: <b>${d.tasks}</b> مهمة`;
+      w.querySelector('.pj-w .sc-wtxt').innerHTML = `هالأسبوع: <b>${d.wHours}</b> س · ${d.wTasks} مهمة`;
+      w.querySelector('.sc-all').innerHTML = `<span>∑ من البداية</span><b>${d.allHours.toLocaleString('en')}</b> س · <em>${d.allTasks}</em> مهمة`;
+      const num = w.querySelector('.sc-num'), pct = w.querySelector('.sc-pct'), bar = w.querySelector('.sc-bar i');
+      const oldN = num.dataset.target, oldP = pct.dataset.target;
+      num.dataset.target = d.hours; pct.dataset.target = d.share;
+      if (projBox.classList.contains('play') && !w._pending) {
+        if (oldN !== undefined && +oldN !== d.hours) countUpDec(num, parseFloat(num.textContent) || 0, d.hours, 600);
+        if (oldP !== undefined && +oldP !== d.share) countUp(pct, parseInt(pct.textContent) || 0, d.share, 600, '%');
+        bar.style.width = d.share + '%';
+      }
+    });
+  }
+  function playProj() {
+    if (!projBox || !loaded) return;
+    projBox.classList.remove('play'); void projBox.offsetWidth; projBox.classList.add('play');
+    projBox.querySelectorAll('.stat-wrap').forEach((w, i) => {
+      const num = w.querySelector('.sc-num'), pct = w.querySelector('.sc-pct'), bar = w.querySelector('.sc-bar i');
+      cancelAnimationFrame(num._raf); cancelAnimationFrame(pct._raf); clearTimeout(w._pending);
+      num.textContent = '0'; pct.textContent = '0%'; bar.style.width = '0%';
+      w._pending = setTimeout(() => {
+        w._pending = null;
+        countUpDec(num, 0, +num.dataset.target);
+        countUp(pct, 0, +pct.dataset.target, 1000, '%');
+        bar.style.width = pct.dataset.target + '%';
+      }, reduceMotion ? 0 : i * 350 + 250);
+    });
   }
 
   document.addEventListener('tab-change', (e) => { if (e.detail === 'team') playStats(); });
