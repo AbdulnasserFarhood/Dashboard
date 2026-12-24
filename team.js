@@ -630,9 +630,13 @@
         const vw = document.documentElement.clientWidth;
         const main = document.querySelector('#panel-team > .team-main:not([hidden]), #panel-team > .team-auth:not([hidden])');
         const mainR = main ? main.getBoundingClientRect().right : w.getBoundingClientRect().left - 24;
-        const wrapL = w.getBoundingClientRect().left;
-        const width = Math.max(210, Math.min(262, vw - 8 - (mainR + 8)));
-        const left = Math.min(mainR + 8, vw - 8 - width); // يبدأ بعد المحتوى مباشرة
+        const wr = w.getBoundingClientRect(), wrapL = wr.left;
+        let width, left;
+        if (wr.right + 10 + 262 <= vw - 8) { width = 262; left = wr.right + 10; } // محل كفاية: يمين الشريط
+        else {
+          width = Math.max(210, Math.min(262, vw - 8 - (mainR + 8)));
+          left = Math.min(mainR + 8, vw - 8 - width); // ضيّق: بعد المحتوى مباشرة
+        }
         card.style.width = width + 'px';
         card.style.left = Math.round(left - wrapL) + 'px';
       }

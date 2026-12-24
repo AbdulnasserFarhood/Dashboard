@@ -520,8 +520,8 @@ html,body{overflow-x:clip}
 
 /* شاشة عريضة متوسطة: بطاقات المشاريع تحت بطاقات الفريق على اليسار */
 .pj-tab{display:none}
-/* شاشة عريضة بس مش كفاية: المشاريع شرائط ضيقة بالطول على اليمين، وبتنفتح بالكبس */
-@media (min-width:1240px) and (max-width:1759px){
+/* الشاشات العريضة: المشاريع شرائط ضيقة بالطول على اليمين، وبتنفتح بالكبس يمين المحتوى */
+@media (min-width:1240px){
   body.team-view .app{max-width:1252px}                 /* 52 + 24 + 900 + 24 + 252 */
   #panel-team.active{grid-template-columns:52px minmax(0,1fr) 252px}
   #panel-team > .team-proj{grid-column:1;grid-row:1;grid-template-columns:1fr;gap:16px;margin-top:0;position:relative;z-index:30}
@@ -549,16 +549,6 @@ html,body{overflow-x:clip}
   .stat-wrap.proj .sc-week,.stat-wrap.proj .sc-all{white-space:normal;flex-wrap:wrap}
   .stat-wrap.proj.open .stat-card{opacity:1;visibility:visible;transform:none;transition:opacity .2s ease, transform .25s cubic-bezier(.2,.9,.3,1.15)}
   .stat-wrap.proj.open .pj-tab{filter:brightness(1.08);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent)}
-  .team-proj.play .stat-wrap{animation-name:statInR}
-}
-/* شاشة عريضة كبيرة: عمود يمين للمشاريع، المحتوى بالنص، والفريق يسار */
-@media (min-width:1760px){
-  body.team-view .app{max-width:1452px}                 /* 252 + 24 + 900 + 24 + 252 */
-  #panel-team.active{grid-template-columns:252px minmax(0,1fr) 252px}
-  #panel-team > .team-proj{grid-column:1;grid-row:1;grid-template-columns:1fr;gap:20px;margin-top:0}
-  #panel-team > .team-main,#panel-team > .team-auth{grid-column:2;grid-row:1}
-  #panel-team > .team-stats:not(.team-proj){grid-column:3;grid-row:1}
-  body.team-view .app > .topbar,body.team-view .app > .tabs{margin-right:276px}
   .team-proj.play .stat-wrap{animation-name:statInR}
 }
 @keyframes statInR{from{opacity:0;transform:translateX(-70px) scale(.94)}to{opacity:1;transform:none}}
