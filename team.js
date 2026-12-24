@@ -581,6 +581,7 @@
     if (!projBox.children.length) {
       projBox.innerHTML = PROJ_CARDS.map((pc, i) => `
         <div class="stat-wrap proj" style="--d:${i};--c:${pc.c};--c-ink:#fff" data-proj="${i}">
+          <button type="button" class="pj-tab" aria-expanded="false" title="اكبس لعرض ساعات ${esc(pc.n)}"><b>${pc.icon}</b><span>${esc(pc.n)}</span></button>
           <div class="stat-card">
             <div class="sc-avatar">${pc.icon}</div>
             <div class="sc-body">
@@ -608,6 +609,43 @@
         bar.style.width = d.share + '%';
       }
     });
+  }
+  /* شاشة غير عريضة كفاية: البطاقات بتصير شرائط بالطول، وبالكبس بتنفتح فوق المحتوى */
+  if (projBox) {
+    const closeAll = (except) => projBox.querySelectorAll('.stat-wrap.open').forEach((w) => {
+      if (w === except) return;
+      w.classList.remove('open'); w.querySelector('.pj-tab').setAttribute('aria-expanded', 'false');
+    });
+    projBox.addEventListener('click', (e) => {
+      const w = e.target.closest('.stat-wrap.proj'); if (!w) return;
+      if (!getComputedStyle(w.querySelector('.pj-tab')).display.includes('flex')) return; // البطاقات مفتوحة أصلاً
+      const open = !w.classList.contains('open');
+      closeAll(w);
+      w.classList.toggle('open', open);
+      w.querySelector('.pj-tab').setAttribute('aria-expanded', open);
+      if (open) {
+        // تنفتح يمين الشريط بالمساحة الفاضية؛ وإذا ما في محل كفاية بنزيحها لتضل جوّا الشاشة
+        // العرض = المساحة الفاضية بين المحتوى وطرف الشاشة (بين 210 و262)، وما بتغطّي المحتوى إلا إذا ما في محل أبداً
+        const card = w.querySelector('.stat-card');
+        const vw = document.documentElement.clientWidth;
+        const main = document.querySelector('#panel-team > .team-main:not([hidden]), #panel-team > .team-auth:not([hidden])');
+        const mainR = main ? main.getBoundingClientRect().right : w.getBoundingClientRect().left - 24;
+        const wrapL = w.getBoundingClientRect().left;
+        const width = Math.max(210, Math.min(262, vw - 8 - (mainR + 8)));
+        const left = Math.min(mainR + 8, vw - 8 - width); // يبدأ بعد المحتوى مباشرة
+        card.style.width = width + 'px';
+        card.style.left = Math.round(left - wrapL) + 'px';
+      }
+      if (open) { // نعيد العدّ لما تنفتح
+        const num = w.querySelector('.sc-num'), pct = w.querySelector('.sc-pct'), bar = w.querySelector('.sc-bar i');
+        bar.style.width = '0%';
+        countUpDec(num, 0, +num.dataset.target || 0, 800);
+        countUp(pct, 0, +pct.dataset.target || 0, 800, '%');
+        requestAnimationFrame(() => { bar.style.width = (pct.dataset.target || 0) + '%'; });
+      }
+    });
+    document.addEventListener('pointerdown', (e) => { if (!projBox.contains(e.target)) closeAll(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(); });
   }
   function playProj() {
     if (!projBox || !loaded) return;
